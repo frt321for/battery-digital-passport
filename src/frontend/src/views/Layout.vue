@@ -2,22 +2,22 @@
   <n-layout has-sider style="height: 100vh">
     <n-layout-sider
       bordered
-      :collapsed="collapsed"
+      :collapsed="appStore.sidebarCollapsed"
       collapse-mode="width"
       :collapsed-width="64"
       :width="220"
       show-trigger
-      @collapse="collapsed = true"
-      @expand="collapsed = false"
+      @collapse="appStore.setSidebarCollapsed(true)"
+      @expand="appStore.setSidebarCollapsed(false)"
     >
       <div class="logo">
         <n-icon size="28" color="#2080F0">
           <BatteryCharging />
         </n-icon>
-        <span v-show="!collapsed" class="logo-text">电池护照</span>
+        <span v-show="!appStore.sidebarCollapsed" class="logo-text">电池护照</span>
       </div>
       <n-menu
-        :collapsed="collapsed"
+        :collapsed="appStore.sidebarCollapsed"
         :collapsed-width="64"
         :collapsed-icon-size="22"
         :options="menuOptions"
@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
+import { computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { NIcon, NMenu, NLayout, NLayoutSider, NLayoutHeader, NLayoutContent, NBreadcrumb, NBreadcrumbItem } from 'naive-ui'
 import type { MenuOption } from 'naive-ui'
@@ -51,10 +51,11 @@ import {
   ListOutline as List,
   FolderOutline as Batch,
 } from '@vicons/ionicons5'
+import { useAppStore } from '@/stores/app'
 
 const router = useRouter()
 const route = useRoute()
-const collapsed = ref(false)
+const appStore = useAppStore()
 
 const activeKey = computed(() => {
   if (route.name === 'Dashboard') return 'dashboard'
