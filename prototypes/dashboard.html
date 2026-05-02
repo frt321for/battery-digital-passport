@@ -59,10 +59,20 @@
     .tag-green { background: #f0fdf4; color: #16a34a; }
     .tag-orange { background: #fff7ed; color: #ea580c; }
     .tag-red { background: #fef2f2; color: #dc2626; }
+    .sidebar.collapsed { width: 64px; }
+    .sidebar.collapsed .logo span,
+    .sidebar.collapsed nav a span { display: none; }
+    .sidebar.collapsed nav a { justify-content: center; padding: 9px; }
+    .sidebar.collapsed nav a svg { margin: 0; }
+    .toggle-btn { position: absolute; top: 14px; right: -12px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .sidebar { position: relative; transition: width 0.2s; }
   </style>
 </head>
 <body>
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <div class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
     <div class="logo">
       <svg viewBox="0 0 24 24" fill="none" stroke="#2080f0" stroke-width="2"><rect x="6" y="7" width="12" height="14" rx="2"/><path d="M10 7V5a2 2 0 014 0v2"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
       <span>电池护照</span>
