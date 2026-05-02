@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 @Table(name = "digital_passport")
 public class DigitalPassport extends BaseEntity {
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "battery_id", nullable = false, unique = true)
     private BatteryPack battery;
 

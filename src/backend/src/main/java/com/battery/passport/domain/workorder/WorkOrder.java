@@ -17,11 +17,11 @@ public class WorkOrder extends BaseEntity {
     @Column(nullable = false, length = 32)
     private WorkOrderStatus status = WorkOrderStatus.PENDING;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "battery_id")
     private BatteryPack battery;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "batch_id")
     private Batch batch;
 

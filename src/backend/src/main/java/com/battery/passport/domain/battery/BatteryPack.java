@@ -18,7 +18,7 @@ public class BatteryPack extends BaseEntity {
     @Column(length = 128)
     private String source;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "batch_id")
     private Batch batch;
 

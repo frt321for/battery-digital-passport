@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 @Table(name = "passport_version")
 public class PassportVersion extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "passport_id", nullable = false)
     private DigitalPassport passport;
 

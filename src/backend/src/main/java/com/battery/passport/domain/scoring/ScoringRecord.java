@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 @Table(name = "scoring_record")
 public class ScoringRecord extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "battery_id", nullable = false)
     private BatteryPack battery;
 

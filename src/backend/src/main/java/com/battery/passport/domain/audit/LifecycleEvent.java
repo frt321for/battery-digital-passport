@@ -12,7 +12,7 @@ import jakarta.persistence.*;
 })
 public class LifecycleEvent extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "battery_id", nullable = false)
     private BatteryPack battery;
 
