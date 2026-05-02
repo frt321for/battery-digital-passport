@@ -37,6 +37,11 @@ const router = createRouter({
           name: 'ScoringRules',
           component: () => import('@/views/ScoringRules.vue'),
         },
+        {
+          path: 'workorders',
+          name: 'WorkOrderList',
+          component: () => import('@/views/WorkOrderList.vue'),
+        },
       ],
     },
   ],
