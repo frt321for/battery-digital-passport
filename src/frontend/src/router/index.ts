@@ -1,0 +1,40 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      component: () => import('@/views/Layout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'Dashboard',
+          component: () => import('@/views/Dashboard.vue'),
+        },
+        {
+          path: 'batteries',
+          name: 'BatteryList',
+          component: () => import('@/views/BatteryList.vue'),
+        },
+        {
+          path: 'batteries/:id',
+          name: 'BatteryDetail',
+          component: () => import('@/views/BatteryDetail.vue'),
+        },
+        {
+          path: 'batches',
+          name: 'BatchList',
+          component: () => import('@/views/BatchList.vue'),
+        },
+        {
+          path: 'batches/:id',
+          name: 'BatchDetail',
+          component: () => import('@/views/BatchDetail.vue'),
+        },
+      ],
+    },
+  ],
+})
+
+export default router

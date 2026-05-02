@@ -1,0 +1,69 @@
+# === Java / Spring Boot ===
+*.class
+*.jar
+*.war
+*.ear
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/
+
+# === Node.js / Vue ===
+node_modules/
+dist/
+.nuxt/
+.next/
+
+# === Python ===
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# === 环境变量 ===
+.env
+.env.local
+.env.*.local
+
+# === IDE ===
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.iml
+.project
+.classpath
+.settings/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# === 日志 ===
+logs/
+*.log
+
+# === 测试覆盖率 ===
+coverage/
+htmlcov/
+.coverage
+coverage.xml
+
+# === Docker 数据卷 ===
+docker/data/
+docker/volumes/
+
+# === 临时文件 ===
+tmp/
+temp/
+*.tmp
+*.temp
+
+# === Maven ===
+.mvn/wrapper/
+
+# === 上传/存储 ===
+uploads/
+storage/

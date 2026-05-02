@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: battery-passport
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:battery_passport}
+    username: ${DB_USER:bp_admin}
+    password: ${DB_PASSWORD:bp_secure_2026}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 5000ms
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:bp_admin}
+  secret-key: ${MINIO_SECRET_KEY:bp_minio_2026}
+  bucket:
+    attachments: battery-attachments
+
+mqtt:
+  broker: ${MQTT_BROKER_URL:tcp://localhost:1883}
+  client-id: battery-passport-server
+  topics:
+    telemetry: battery/+/telemetry
+
+logging:
+  level:
+    com.battery.passport: DEBUG
+    org.springframework.integration.mqtt: INFO
