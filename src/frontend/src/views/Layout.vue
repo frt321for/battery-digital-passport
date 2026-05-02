@@ -52,6 +52,7 @@ import {
   FolderOutline as Batch,
   ShieldCheckmarkOutline as Scoring,
   DocumentTextOutline as WorkOrder,
+  SparklesOutline as AiReport,
 } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 
@@ -65,6 +66,7 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/batches')) return 'batches'
   if (route.path.startsWith('/scoring-rules')) return 'scoring-rules'
   if (route.path.startsWith('/workorders')) return 'workorders'
+  if (route.path.startsWith('/ai-report')) return 'ai-report'
   return ''
 })
 
@@ -77,6 +79,7 @@ const breadcrumbs = computed(() => {
   if (route.name === 'BatchDetail') items.push({ name: 'batches', label: '批次管理' }, { name: 'detail', label: '批次详情' })
   if (route.name === 'ScoringRules') items.push({ name: 'scoring-rules', label: '评分规则' })
   if (route.name === 'WorkOrderList') items.push({ name: 'workorders', label: '工单工作台' })
+  if (route.name === 'AiReport') items.push({ name: 'ai-report', label: 'AI 报告' })
   return items
 })
 
@@ -90,6 +93,7 @@ const menuOptions: MenuOption[] = [
   { label: '批次管理', key: 'batches', icon: renderIcon(Batch) },
   { label: '评分规则', key: 'scoring-rules', icon: renderIcon(Scoring) },
   { label: '工单工作台', key: 'workorders', icon: renderIcon(WorkOrder) },
+  { label: 'AI 报告', key: 'ai-report', icon: renderIcon(AiReport) },
 ]
 
 function handleMenuClick(key: string) {
@@ -99,6 +103,7 @@ function handleMenuClick(key: string) {
     batches: '/batches',
     'scoring-rules': '/scoring-rules',
     workorders: '/workorders',
+    'ai-report': '/ai-report',
   }
   router.push(routes[key] || '/')
 }

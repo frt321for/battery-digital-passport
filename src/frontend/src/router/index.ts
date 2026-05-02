@@ -42,6 +42,11 @@ const router = createRouter({
           name: 'WorkOrderList',
           component: () => import('@/views/WorkOrderList.vue'),
         },
+        {
+          path: 'ai-report',
+          name: 'AiReport',
+          component: () => import('@/views/AiReport.vue'),
+        },
       ],
     },
   ],
