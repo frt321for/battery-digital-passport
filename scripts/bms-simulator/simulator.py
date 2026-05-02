@@ -78,14 +78,15 @@ def main():
 
                 client.publish(topic, payload, qos=1)
 
-                status = "⚠️ 异常" if is_anomaly else "✓"
+                status = "[ANOMALY]" if is_anomaly else "[OK]"
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] {bat['code']} "
-                      f"V={data['voltage']:.3f} T={data['temperature']:.1f}°C "
-                      f"Cycle={data['cycleCount']} Alarm={data['alarmCode'] or '-'} {status}")
+                      f"V={data['voltage']:.3f} T={data['temperature']:.1f}C "
+                      f"Cycle={data['cycleCount']} Alarm={data['alarmCode'] or '-'} {status}",
+                      flush=True)
 
             time.sleep(args.interval)
     except KeyboardInterrupt:
-        print("\n停止模拟器")
+        print("\nStopped simulator")
     finally:
         client.loop_stop()
         client.disconnect()

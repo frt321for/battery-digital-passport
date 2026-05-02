@@ -43,6 +43,11 @@ mqtt:
   topics:
     telemetry: battery/+/telemetry
 
+ai:
+  base-url: ${AI_BASE_URL}
+  api-key: ${AI_API_KEY}
+  model: ${AI_MODEL}
+
 logging:
   level:
     com.battery.passport: DEBUG
