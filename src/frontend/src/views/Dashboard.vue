@@ -42,15 +42,15 @@
     <n-grid :cols="2" :x-gap="16" style="margin-top: 16px;">
       <n-gi>
         <n-card title="库存状态分布">
-          <div style="height: 300px; display: flex; align-items: center; justify-content: center; color: #999;">
-            图表区域 — 待接入 ECharts
+          <div style="height: 300px;">
+            <v-chart :option="pieOption" autoresize />
           </div>
         </n-card>
       </n-gi>
       <n-gi>
         <n-card title="出库趋势">
-          <div style="height: 300px; display: flex; align-items: center; justify-content: center; color: #999;">
-            图表区域 — 待接入 ECharts
+          <div style="height: 300px;">
+            <v-chart :option="barOption" autoresize />
           </div>
         </n-card>
       </n-gi>
@@ -63,16 +63,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { NGrid, NGi, NCard, NStatistic, NIcon, NDataTable, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
+import VChart from 'vue-echarts'
 import {
   BatteryChargingOutline,
   WarningOutline,
   SnowOutline,
   ClipboardOutline,
 } from '@vicons/ionicons5'
-import { batteryApi, type BatteryPack } from '@/api/battery'
+import { batteryApi, batchApi, type BatteryPack } from '@/api/battery'
+import request from '@/api/request'
 
 const stats = ref({
   totalBatteries: 0,
@@ -82,6 +84,7 @@ const stats = ref({
 })
 
 const recentBatteries = ref<BatteryPack[]>([])
+const statusCounts = ref<Record<string, number>>({})
 
 const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
   ADMITTED: { label: '已入库', type: 'info' },
@@ -92,6 +95,31 @@ const statusMap: Record<string, { label: string; type: 'success' | 'warning' | '
   SCRAPPED: { label: '已报废', type: 'default' },
   FROZEN: { label: '已冻结', type: 'error' },
 }
+
+const pieOption = computed(() => ({
+  tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+  legend: { bottom: 0 },
+  series: [{
+    type: 'pie',
+    radius: ['40%', '65%'],
+    label: { show: true, formatter: '{b}\n{c}' },
+    data: Object.entries(statusCounts.value).map(([key, val]) => ({
+      name: statusMap[key]?.label || key,
+      value: val,
+    })),
+  }],
+}))
+
+const barOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
+  yAxis: { type: 'value' },
+  series: [{
+    type: 'bar',
+    data: [0, 0, 0, 0, 0, 0, 0],
+    itemStyle: { color: '#2080F0', borderRadius: [4, 4, 0, 0] },
+  }],
+}))
 
 const columns: DataTableColumns<BatteryPack> = [
   { title: '编号', key: 'code', width: 160 },
@@ -115,9 +143,23 @@ onMounted(async () => {
     const res = await batteryApi.list({ size: 5, sort: 'createdAt,desc' })
     recentBatteries.value = res.data.content
     stats.value.totalBatteries = res.data.totalElements
-  } catch {
-    // 使用占位数据
-    stats.value = { totalBatteries: 0, riskCount: 0, frozenBatches: 0, pendingOrders: 0 }
-  }
+  } catch {}
+
+  // Load all batteries for status distribution
+  try {
+    const all = await batteryApi.list({ size: 1000 })
+    const counts: Record<string, number> = {}
+    for (const bat of all.data.content) {
+      counts[bat.status] = (counts[bat.status] || 0) + 1
+    }
+    statusCounts.value = counts
+  } catch {}
+
+  // Load work order stats
+  try {
+    const res = await request.get('/workorders/stats')
+    const data = (res as any).data
+    stats.value.pendingOrders = (data.pending || 0) + (data.inProgress || 0)
+  } catch {}
 })
 </script>
