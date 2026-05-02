@@ -79,7 +79,13 @@ import { ref, computed, onMounted, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { NPageHeader, NGrid, NGi, NCard, NDescriptions, NDescriptionsItem, NTag, NTimeline, NTimelineItem, NEmpty, NButton, NSpace, NAlert, NDataTable } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { LineChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
+
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
 import { batteryApi, passportApi, auditApi, type BatteryPack, type Passport, type LifecycleEvent } from '@/api/battery'
 import request from '@/api/request'
 
