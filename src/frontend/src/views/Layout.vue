@@ -50,6 +50,7 @@ import {
   GridOutline as Dashboard,
   ListOutline as List,
   FolderOutline as Batch,
+  ShieldCheckmarkOutline as Scoring,
 } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 
@@ -61,6 +62,7 @@ const activeKey = computed(() => {
   if (route.name === 'Dashboard') return 'dashboard'
   if (route.path.startsWith('/batteries')) return 'batteries'
   if (route.path.startsWith('/batches')) return 'batches'
+  if (route.path.startsWith('/scoring-rules')) return 'scoring-rules'
   return ''
 })
 
@@ -71,6 +73,7 @@ const breadcrumbs = computed(() => {
   if (route.name === 'BatteryDetail') items.push({ name: 'batteries', label: '电池包列表' }, { name: 'detail', label: '电池包详情' })
   if (route.name === 'BatchList') items.push({ name: 'batches', label: '批次管理' })
   if (route.name === 'BatchDetail') items.push({ name: 'batches', label: '批次管理' }, { name: 'detail', label: '批次详情' })
+  if (route.name === 'ScoringRules') items.push({ name: 'scoring-rules', label: '评分规则' })
   return items
 })
 
@@ -82,6 +85,7 @@ const menuOptions: MenuOption[] = [
   { label: '总览看板', key: 'dashboard', icon: renderIcon(Dashboard) },
   { label: '电池包列表', key: 'batteries', icon: renderIcon(List) },
   { label: '批次管理', key: 'batches', icon: renderIcon(Batch) },
+  { label: '评分规则', key: 'scoring-rules', icon: renderIcon(Scoring) },
 ]
 
 function handleMenuClick(key: string) {
@@ -89,6 +93,7 @@ function handleMenuClick(key: string) {
     dashboard: '/',
     batteries: '/batteries',
     batches: '/batches',
+    'scoring-rules': '/scoring-rules',
   }
   router.push(routes[key] || '/')
 }

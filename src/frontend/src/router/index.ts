@@ -32,6 +32,11 @@ const router = createRouter({
           name: 'BatchDetail',
           component: () => import('@/views/BatchDetail.vue'),
         },
+        {
+          path: 'scoring-rules',
+          name: 'ScoringRules',
+          component: () => import('@/views/ScoringRules.vue'),
+        },
       ],
     },
   ],
