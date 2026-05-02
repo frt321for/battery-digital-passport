@@ -14,6 +14,8 @@ public interface TelemetryEventRepository extends JpaRepository<TelemetryEvent, 
 
     List<TelemetryEvent> findTop50ByBatteryIdOrderByRecordedAtDesc(Long batteryId);
 
+    List<TelemetryEvent> findTop5ByBatteryIdOrderByRecordedAtDesc(Long batteryId);
+
     @Query("SELECT t FROM TelemetryEvent t WHERE t.batteryId = :batteryId AND t.recordedAt BETWEEN :from AND :to ORDER BY t.recordedAt DESC")
     Page<TelemetryEvent> findByBatteryIdAndTimeRange(
             @Param("batteryId") Long batteryId,
