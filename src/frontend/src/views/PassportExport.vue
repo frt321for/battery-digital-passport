@@ -6,7 +6,7 @@
       </n-alert>
 
       <n-space>
-        <n-input-number v-model:value="batteryId" placeholder="电池包 ID" style="width: 160px;" />
+        <n-input v-model:value="batteryId" placeholder="电池包 ID" style="width: 160px;" />
         <n-select v-model:value="scene" :options="sceneOptions" style="width: 140px;" />
         <n-button type="primary" @click="preview" :loading="loading">预览</n-button>
         <n-button @click="download" :disabled="!archive">下载 JSON</n-button>
@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { ref, h } from 'vue'
-import { NCard, NAlert, NSpace, NInputNumber, NSelect, NButton, NDescriptions, NDescriptionsItem, NDivider, NDataTable, NTimeline, NTimelineItem } from 'naive-ui'
+import { NCard, NAlert, NSpace, NInput, NSelect, NButton, NDescriptions, NDescriptionsItem, NDivider, NDataTable, NTimeline, NTimelineItem } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/api/request'
 

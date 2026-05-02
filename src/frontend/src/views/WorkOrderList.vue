@@ -16,7 +16,7 @@
         <n-select v-model:value="form.type" :options="typeOptions" />
       </n-form-item>
       <n-form-item label="电池包ID">
-        <n-input-number v-model:value="form.batteryId" />
+        <n-input v-model:value="form.batteryId" />
       </n-form-item>
       <n-form-item label="描述">
         <n-input v-model:value="form.description" type="textarea" />
@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import { NCard, NDataTable, NButton, NTag, NSpace, NSelect, NModal, NForm, NFormItem, NInput, NInputNumber } from 'naive-ui'
+import { NCard, NDataTable, NButton, NTag, NSpace, NSelect, NModal, NForm, NFormItem, NInput } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/api/request'
 

@@ -53,6 +53,11 @@ const statusMap: Record<string, { label: string; type: 'success' | 'warning' | '
   PENDING_SCORING: { label: '待评分', type: 'warning' },
   PENDING_REPAIR: { label: '待返修', type: 'error' },
   SHIPPED: { label: '已出库', type: 'success' },
+  INSPECTED: { label: '已检测', type: 'info' },
+  PENDING_SHIPMENT: { label: '待出库', type: 'warning' },
+  PENDING_SEAL: { label: '待封存', type: 'warning' },
+  SEALED: { label: '已封存', type: 'default' },
+  IN_PROCESS: { label: '处理中', type: 'info' },
   SCRAPPED: { label: '已报废', type: 'default' },
   FROZEN: { label: '已冻结', type: 'error' },
 }

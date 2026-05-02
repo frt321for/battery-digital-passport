@@ -3,7 +3,7 @@
     <n-card title="检测录入">
       <n-form :model="form" label-placement="left" label-width="100">
         <n-form-item label="电池包 ID">
-          <n-input-number v-model:value="form.batteryId" style="width: 200px;" />
+          <n-input v-model:value="form.batteryId" style="width: 200px;" />
         </n-form-item>
         <n-form-item label="检测类型">
           <n-select v-model:value="form.inspectionType" :options="typeOptions" style="width: 200px;" />
@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
+import { NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
 import request from '@/api/request'
 
 const message = useMessage()
@@ -51,7 +51,7 @@ const loading = ref(false)
 const records = ref<any[]>([])
 
 const form = reactive({
-  batteryId: null as number | null,
+  batteryId: '',
   inspectionType: '人工检测',
   inspector: '',
   items: '',
@@ -71,7 +71,7 @@ async function handleSubmit() {
   if (!form.batteryId) return
   loading.value = true
   try {
-    await request.post('/inspections', form)
+    await request.post('/inspections', { ...form, batteryId: Number(form.batteryId) })
     message.success('检测记录提交成功')
     loadRecords()
   } catch { message.error('提交失败') }
