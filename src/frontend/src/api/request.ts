@@ -3,7 +3,7 @@ import { createDiscreteApi } from 'naive-ui'
 
 const request = axios.create({
   baseURL: '/api',
-  timeout: 15000,
+  timeout: 120000,
 })
 
 const { message } = createDiscreteApi(['message'])
