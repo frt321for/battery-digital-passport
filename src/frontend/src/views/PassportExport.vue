@@ -10,6 +10,8 @@
         <n-select v-model:value="scene" :options="sceneOptions" style="width: 140px;" />
         <n-button type="primary" @click="preview" :loading="loading">预览</n-button>
         <n-button @click="download" :disabled="!archive">下载 JSON</n-button>
+        <n-button @click="downloadText" :disabled="!batteryId">下载 TXT 档案</n-button>
+        <n-button @click="downloadCsv">下载 CSV 全量</n-button>
       </n-space>
     </n-card>
 
@@ -82,5 +84,14 @@ function download() {
   a.download = `passport-${batteryId.value}-${scene.value}.json`
   a.click()
   URL.revokeObjectURL(url)
+}
+
+function downloadText() {
+  if (!batteryId.value) return
+  window.open(`/api/export/battery/${batteryId.value}/text`, '_blank')
+}
+
+function downloadCsv() {
+  window.open('/api/export/all/csv', '_blank')
 }
 </script>
