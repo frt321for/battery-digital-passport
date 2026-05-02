@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电池包列表 — 退役电池数字护照平台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f9fb; color: #1a1a2e; display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background: #16161a; color: #fffffe; flex-shrink: 0; display: flex; flex-direction: column; }
+    .sidebar .logo { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .sidebar .logo svg { width: 24px; height: 24px; }
+    .sidebar .logo span { font-size: 15px; font-weight: 600; }
+    .sidebar nav { padding: 12px 8px; flex: 1; }
+    .sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 6px; color: #94a1b2; text-decoration: none; font-size: 13.5px; transition: all 0.15s; }
+    .sidebar nav a:hover { background: rgba(255,255,255,0.05); color: #fffffe; }
+    .sidebar nav a.active { background: rgba(32,128,240,0.12); color: #2080f0; }
+    .sidebar nav a svg { width: 18px; height: 18px; opacity: 0.7; }
+    .main { flex: 1; display: flex; flex-direction: column; }
+    .header { height: 56px; background: #fff; border-bottom: 1px solid #eef0f2; display: flex; align-items: center; padding: 0 24px; font-size: 13px; color: #6b7280; }
+    .header .breadcrumb span { color: #1a1a2e; font-weight: 500; }
+    .content { padding: 24px; flex: 1; }
+
+    /* Card */
+    .card { background: #fff; border-radius: 10px; border: 1px solid #eef0f2; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #eef0f2; }
+    .card-header h3 { font-size: 15px; font-weight: 600; }
+    .card-body { padding: 0; }
+
+    /* Filters */
+    .filters { display: flex; gap: 10px; align-items: center; }
+    .filter-input { height: 34px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; background: #fff; outline: none; transition: border-color 0.15s; }
+    .filter-input:focus { border-color: #2080f0; }
+    .filter-input::placeholder { color: #9ca3af; }
+    select.filter-input { cursor: pointer; color: #374151; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 10px 16px; font-size: 12px; color: #6b7280; font-weight: 500; background: #fafbfc; }
+    td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #f3f4f6; }
+    tr:hover td { background: #f8f9fb; }
+    tr:last-child td { border-bottom: none; }
+    .code { font-weight: 500; color: #2080f0; cursor: pointer; }
+    .code:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 500; }
+    .tag-blue { background: #eff6ff; color: #2563eb; }
+    .tag-green { background: #f0fdf4; color: #16a34a; }
+    .tag-orange { background: #fff7ed; color: #ea580c; }
+    .tag-red { background: #fef2f2; color: #dc2626; }
+    .tag-gray { background: #f3f4f6; color: #6b7280; }
+
+    /* Pagination */
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid #eef0f2; font-size: 13px; color: #6b7280; }
+    .page-btns { display: flex; gap: 4px; }
+    .page-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 13px; }
+    .page-btn.active { background: #2080f0; color: #fff; border-color: #2080f0; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#2080f0" stroke-width="2"><rect x="6" y="7" width="12" height="14" rx="2"/><path d="M10 7V5a2 2 0 014 0v2"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+      <span>电池护照</span>
+    </div>
+    <nav>
+      <a href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        总览看板
+      </a>
+      <a href="battery-list.html" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        电池包列表
+      </a>
+      <a href="batch-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+        批次管理
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        工单工作台
+      </a>
+      <a href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        评分规则
+      </a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="header">
+      <div class="breadcrumb">首页 / <span>电池包列表</span></div>
+    </header>
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <h3>电池包列表</h3>
+          <div class="filters">
+            <input class="filter-input" type="text" placeholder="搜索编号..." style="width: 200px;">
+            <select class="filter-input">
+              <option value="">全部状态</option>
+              <option>已入库</option>
+              <option>待检测</option>
+              <option>待评分</option>
+              <option>待返修</option>
+              <option>已出库</option>
+              <option>已报废</option>
+            </select>
+            <select class="filter-input">
+              <option value="">全部批次</option>
+              <option>BATCH-001</option>
+              <option>BATCH-002</option>
+              <option>BATCH-003</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr><th>编号</th><th>型号</th><th>批次</th><th>来源</th><th>额定容量</th><th>状态</th><th>入库时间</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="code">BAT-2026-0001</span></td>
+                <td>LFP-355Ah</td>
+                <td>BATCH-001</td>
+                <td>某新能源车企</td>
+                <td>355 Ah</td>
+                <td><span class="tag tag-blue">已入库</span></td>
+                <td>2026-04-20 10:30</td>
+              </tr>
+              <tr>
+                <td><span class="code">BAT-2026-0002</span></td>
+                <td>NMC-200Ah</td>
+                <td>BATCH-001</td>
+                <td>某新能源车企</td>
+                <td>200 Ah</td>
+                <td><span class="tag tag-orange">待检测</span></td>
+                <td>2026-04-20 10:35</td>
+              </tr>
+              <tr>
+                <td><span class="code">BAT-2026-0003</span></td>
+                <td>LFP-355Ah</td>
+                <td>BATCH-002</td>
+                <td>储能电站</td>
+                <td>355 Ah</td>
+                <td><span class="tag tag-orange">待评分</span></td>
+                <td>2026-04-21 09:00</td>
+              </tr>
+              <tr>
+                <td><span class="code">BAT-2026-0004</span></td>
+                <td>NMC-200Ah</td>
+                <td>BATCH-002</td>
+                <td>储能电站</td>
+                <td>200 Ah</td>
+                <td><span class="tag tag-red">待返修</span></td>
+                <td>2026-04-21 09:15</td>
+              </tr>
+              <tr>
+                <td><span class="code">BAT-2026-0005</span></td>
+                <td>LFP-355Ah</td>
+                <td>BATCH-001</td>
+                <td>某新能源车企</td>
+                <td>355 Ah</td>
+                <td><span class="tag tag-green">已出库</span></td>
+                <td>2026-04-19 14:00</td>
+              </tr>
+              <tr>
+                <td><span class="code">BAT-2026-0006</span></td>
+                <td>LFP-100Ah</td>
+                <td>BATCH-003</td>
+                <td>基站备电</td>
+                <td>100 Ah</td>
+                <td><span class="tag tag-gray">已报废</span></td>
+                <td>2026-04-18 11:20</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span>共 1,280 条，第 1 / 64 页</span>
+            <div class="page-btns">
+              <button class="page-btn active">1</button>
+              <button class="page-btn">2</button>
+              <button class="page-btn">3</button>
+              <button class="page-btn">...</button>
+              <button class="page-btn">64</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
