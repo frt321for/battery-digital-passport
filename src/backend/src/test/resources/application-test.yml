@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+mqtt:
+  broker: tcp://localhost:1883
+  client-id: test-client
+  topics:
+    telemetry: battery/+/telemetry
+
+logging:
+  level:
+    com.battery.passport: DEBUG
