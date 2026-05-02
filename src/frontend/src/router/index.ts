@@ -47,6 +47,16 @@ const router = createRouter({
           name: 'AiReport',
           component: () => import('@/views/AiReport.vue'),
         },
+        {
+          path: 'inspection',
+          name: 'InspectionEntry',
+          component: () => import('@/views/InspectionEntry.vue'),
+        },
+        {
+          path: 'passport-export',
+          name: 'PassportExport',
+          component: () => import('@/views/PassportExport.vue'),
+        },
       ],
     },
   ],

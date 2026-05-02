@@ -53,6 +53,8 @@ import {
   ShieldCheckmarkOutline as Scoring,
   DocumentTextOutline as WorkOrder,
   SparklesOutline as AiReport,
+  ClipboardOutline as Inspection,
+  DownloadOutline as Export,
 } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 
@@ -67,6 +69,8 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/scoring-rules')) return 'scoring-rules'
   if (route.path.startsWith('/workorders')) return 'workorders'
   if (route.path.startsWith('/ai-report')) return 'ai-report'
+  if (route.path.startsWith('/inspection')) return 'inspection'
+  if (route.path.startsWith('/passport-export')) return 'passport-export'
   return ''
 })
 
@@ -80,6 +84,8 @@ const breadcrumbs = computed(() => {
   if (route.name === 'ScoringRules') items.push({ name: 'scoring-rules', label: '评分规则' })
   if (route.name === 'WorkOrderList') items.push({ name: 'workorders', label: '工单工作台' })
   if (route.name === 'AiReport') items.push({ name: 'ai-report', label: 'AI 报告' })
+  if (route.name === 'InspectionEntry') items.push({ name: 'inspection', label: '检测录入' })
+  if (route.name === 'PassportExport') items.push({ name: 'passport-export', label: '护照导出' })
   return items
 })
 
@@ -94,6 +100,8 @@ const menuOptions: MenuOption[] = [
   { label: '评分规则', key: 'scoring-rules', icon: renderIcon(Scoring) },
   { label: '工单工作台', key: 'workorders', icon: renderIcon(WorkOrder) },
   { label: 'AI 报告', key: 'ai-report', icon: renderIcon(AiReport) },
+  { label: '检测录入', key: 'inspection', icon: renderIcon(Inspection) },
+  { label: '护照导出', key: 'passport-export', icon: renderIcon(Export) },
 ]
 
 function handleMenuClick(key: string) {
@@ -104,6 +112,8 @@ function handleMenuClick(key: string) {
     'scoring-rules': '/scoring-rules',
     workorders: '/workorders',
     'ai-report': '/ai-report',
+    inspection: '/inspection',
+    'passport-export': '/passport-export',
   }
   router.push(routes[key] || '/')
 }
