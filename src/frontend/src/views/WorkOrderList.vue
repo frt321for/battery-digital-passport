@@ -16,7 +16,7 @@
         <n-select v-model:value="form.type" :options="typeOptions" />
       </n-form-item>
       <n-form-item label="电池包ID">
-        <n-input v-model:value="form.batteryId" />
+        <n-input v-model:value="form.batteryId" @input="(v: string) => { form.batteryId = v.replace(/\D/g, '') }" />
       </n-form-item>
       <n-form-item label="描述">
         <n-input v-model:value="form.description" type="textarea" />
@@ -34,9 +34,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import { NCard, NDataTable, NButton, NTag, NSpace, NSelect, NModal, NForm, NFormItem, NInput } from 'naive-ui'
+import { useRouter } from 'vue-router'
+import { NCard, NDataTable, NButton, NTag, NSpace, NSelect, NModal, NForm, NFormItem, NInput, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/api/request'
+import { formatTime } from '@/utils/constants'
 
 interface WorkOrder {
   id: number
@@ -49,6 +51,8 @@ interface WorkOrder {
   createdAt: string
 }
 
+const router = useRouter()
+const message = useMessage()
 const loading = ref(false)
 const data = ref<WorkOrder[]>([])
 const statusFilter = ref<string | null>(null)
@@ -56,7 +60,7 @@ const showCreate = ref(false)
 
 const form = reactive({
   type: 'REPAIR',
-  batteryId: null as number | null,
+  batteryId: '' as string,
   description: '',
   assignee: '',
 })
@@ -97,7 +101,15 @@ const typeMap: Record<string, string> = {
 }
 
 const columns: DataTableColumns<WorkOrder> = [
-  { title: 'ID', key: 'id', width: 60 },
+  {
+    title: 'ID', key: 'id', width: 60,
+    render(row) {
+      return h('a', {
+        style: 'color: #2080f0; cursor: pointer; font-weight: 500;',
+        onClick: () => router.push(`/workorders/${row.id}`),
+      }, String(row.id))
+    },
+  },
   {
     title: '类型', key: 'type', width: 100,
     render(row) { return typeMap[row.type] || row.type },
@@ -112,7 +124,7 @@ const columns: DataTableColumns<WorkOrder> = [
   { title: '电池包', key: 'batteryId', width: 100 },
   { title: '负责人', key: 'assignee', width: 100 },
   { title: '描述', key: 'description', ellipsis: { tooltip: true } },
-  { title: '创建时间', key: 'createdAt', width: 160 },
+  { title: '创建时间', key: 'createdAt', width: 160, render(row) { return formatTime(row.createdAt) } },
 ]
 
 async function loadData() {
@@ -121,15 +133,23 @@ async function loadData() {
     const params: Record<string, any> = { size: 100 }
     if (statusFilter.value) params.status = statusFilter.value
     const res = await request.get('/workorders', { params })
-    data.value = (res as any).data.content
-  } catch { data.value = [] }
-  finally { loading.value = false }
+    const responseData = (res as any).data
+    data.value = responseData?.content ?? (Array.isArray(responseData) ? responseData : [])
+  } catch (e: any) {
+    console.error('工单列表加载失败:', e?.message)
+    data.value = []
+  } finally { loading.value = false }
 }
 
 async function handleCreate() {
-  await request.post('/workorders', form)
-  showCreate.value = false
-  loadData()
+  try {
+    await request.post('/workorders', form)
+    showCreate.value = false
+    message.success('工单创建成功')
+    loadData()
+  } catch (e: any) {
+    message.error('工单创建失败: ' + (e?.message || '未知错误'))
+  }
 }
 
 onMounted(loadData)

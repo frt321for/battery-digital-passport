@@ -7,8 +7,8 @@ spring:
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:battery_passport}
-    username: ${DB_USER:bp_admin}
-    password: ${DB_PASSWORD:bp_secure_2026}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -16,7 +16,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: update  # 生产环境应改用 Flyway 迁移
     show-sql: false
     open-in-view: false
     properties:
@@ -28,12 +28,13 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
       timeout: 5000ms
 
 minio:
   endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
-  access-key: ${MINIO_ACCESS_KEY:bp_admin}
-  secret-key: ${MINIO_SECRET_KEY:bp_minio_2026}
+  access-key: ${MINIO_ACCESS_KEY}
+  secret-key: ${MINIO_SECRET_KEY}
   bucket:
     attachments: battery-attachments
 
@@ -48,7 +49,14 @@ ai:
   api-key: ${AI_API_KEY}
   model: ${AI_MODEL}
 
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
 logging:
   level:
     com.battery.passport: DEBUG
     org.springframework.integration.mqtt: INFO
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

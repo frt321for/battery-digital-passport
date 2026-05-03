@@ -35,6 +35,13 @@ public class MqttConfig {
         options.setCleanSession(true);
         options.setConnectionTimeout(10);
         options.setKeepAliveInterval(30);
+
+        String username = System.getenv("MQTT_USERNAME");
+        String password = System.getenv("MQTT_PASSWORD");
+        if (username != null && !username.isEmpty()) {
+            options.setUserName(username);
+            options.setPassword(password != null ? password.toCharArray() : new char[0]);
+        }
         factory.setConnectionOptions(options);
         return factory;
     }

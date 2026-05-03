@@ -2,6 +2,7 @@ package com.battery.passport.service;
 
 import com.battery.passport.domain.audit.EventType;
 import com.battery.passport.domain.battery.BatteryPack;
+import com.battery.passport.domain.battery.BatteryStatus;
 import com.battery.passport.domain.scoring.*;
 import com.battery.passport.domain.telemetry.TelemetryEvent;
 import com.battery.passport.repository.BatteryPackRepository;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -51,6 +53,12 @@ public class ScoringService {
         BatteryPack battery = batteryRepository.findById(batteryId)
                 .orElseThrow(() -> new EntityNotFoundException("电池包不存在: " + batteryId));
 
+        BatteryStatus status = battery.getStatus();
+        if (status != BatteryStatus.INSPECTED && status != BatteryStatus.ADMITTED
+                && status != BatteryStatus.PENDING_SCORING && status != BatteryStatus.PENDING_REVIEW) {
+            throw new IllegalStateException("电池状态为 " + status + "，不满足评分前置条件（需已入库/已检测/待评分/待复核）");
+        }
+
         List<TelemetryEvent> recentTelemetry = telemetryRepository
                 .findTop50ByBatteryIdOrderByRecordedAtDesc(batteryId);
 
@@ -59,13 +67,14 @@ public class ScoringService {
         RiskLevel maxRisk = RiskLevel.LOW;
 
         // 构建输入摘要
-        Map<String, Object> inputSummary = Map.of(
-                "batteryCode", battery.getCode(),
-                "model", battery.getModel() != null ? battery.getModel() : "",
-                "telemetryCount", recentTelemetry.size(),
-                "lastTemp", recentTelemetry.isEmpty() ? null : recentTelemetry.get(0).getTemperature(),
-                "lastVoltage", recentTelemetry.isEmpty() ? null : recentTelemetry.get(0).getVoltage()
-        );
+        Map<String, Object> inputSummary = new HashMap<>();
+        inputSummary.put("batteryCode", battery.getCode());
+        inputSummary.put("model", battery.getModel() != null ? battery.getModel() : "");
+        inputSummary.put("telemetryCount", recentTelemetry.size());
+        if (!recentTelemetry.isEmpty()) {
+            inputSummary.put("lastTemp", recentTelemetry.get(0).getTemperature());
+            inputSummary.put("lastVoltage", recentTelemetry.get(0).getVoltage());
+        }
 
         // 评估规则
         for (ScoringRule rule : rules) {

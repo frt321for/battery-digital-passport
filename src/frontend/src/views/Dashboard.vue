@@ -50,7 +50,8 @@
       <n-gi>
         <n-card title="出库趋势">
           <div style="height: 300px;">
-            <v-chart :option="barOption" autoresize />
+            <v-chart v-if="hasShipmentData" :option="barOption" autoresize />
+            <n-empty v-else description="暂无出库数据" style="height: 100%; display: flex; align-items: center; justify-content: center;" />
           </div>
         </n-card>
       </n-gi>
@@ -64,7 +65,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, h } from 'vue'
-import { NGrid, NGi, NCard, NStatistic, NIcon, NDataTable, NTag } from 'naive-ui'
+import { NGrid, NGi, NCard, NStatistic, NIcon, NDataTable, NTag, NEmpty } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -79,8 +80,9 @@ import {
   SnowOutline,
   ClipboardOutline,
 } from '@vicons/ionicons5'
-import { batteryApi, batchApi, type BatteryPack } from '@/api/battery'
+import { batteryApi, type BatteryPack } from '@/api/battery'
 import request from '@/api/request'
+import { BATTERY_STATUS_MAP, formatTime } from '@/utils/constants'
 
 const stats = ref({
   totalBatteries: 0,
@@ -92,21 +94,6 @@ const stats = ref({
 const recentBatteries = ref<BatteryPack[]>([])
 const statusCounts = ref<Record<string, number>>({})
 
-const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
-  ADMITTED: { label: '已入库', type: 'info' },
-  PENDING_INSPECTION: { label: '待检测', type: 'warning' },
-  PENDING_SCORING: { label: '待评分', type: 'warning' },
-  PENDING_REPAIR: { label: '待返修', type: 'error' },
-  SHIPPED: { label: '已出库', type: 'success' },
-  INSPECTED: { label: '已检测', type: 'info' },
-  PENDING_SHIPMENT: { label: '待出库', type: 'warning' },
-  PENDING_SEAL: { label: '待封存', type: 'warning' },
-  SEALED: { label: '已封存', type: 'default' },
-  IN_PROCESS: { label: '处理中', type: 'info' },
-  SCRAPPED: { label: '已报废', type: 'default' },
-  FROZEN: { label: '已冻结', type: 'error' },
-}
-
 const pieOption = computed(() => ({
   tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
   legend: { bottom: 0 },
@@ -115,19 +102,22 @@ const pieOption = computed(() => ({
     radius: ['40%', '65%'],
     label: { show: true, formatter: '{b}\n{c}' },
     data: Object.entries(statusCounts.value).map(([key, val]) => ({
-      name: statusMap[key]?.label || key,
+      name: BATTERY_STATUS_MAP[key]?.label || key,
       value: val,
     })),
   }],
 }))
 
+const shipmentData = ref<{ date: string; count: number }[]>([])
+const hasShipmentData = computed(() => shipmentData.value.length > 0)
+
 const barOption = computed(() => ({
   tooltip: { trigger: 'axis' },
-  xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
+  xAxis: { type: 'category', data: shipmentData.value.map(d => d.date) },
   yAxis: { type: 'value' },
   series: [{
     type: 'bar',
-    data: [0, 0, 0, 0, 0, 0, 0],
+    data: shipmentData.value.map(d => d.count),
     itemStyle: { color: '#2080F0', borderRadius: [4, 4, 0, 0] },
   }],
 }))
@@ -142,11 +132,11 @@ const columns: DataTableColumns<BatteryPack> = [
     key: 'status',
     width: 100,
     render(row) {
-      const s = statusMap[row.status] || { label: row.status, type: 'default' as const }
+      const s = BATTERY_STATUS_MAP[row.status] || { label: row.status, type: 'default' as const }
       return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
     },
   },
-  { title: '入库时间', key: 'createdAt', width: 180 },
+  { title: '入库时间', key: 'createdAt', width: 180, render(row) { return formatTime(row.createdAt) } },
 ]
 
 onMounted(async () => {
@@ -154,23 +144,39 @@ onMounted(async () => {
     const res = await batteryApi.list({ size: 5, sort: 'createdAt,desc' })
     recentBatteries.value = res.data.content
     stats.value.totalBatteries = res.data.totalElements
-  } catch {}
+  } catch (e: any) {
+    console.error('电池列表加载失败:', e?.message)
+  }
 
-  // Load all batteries for status distribution
+  // Load status distribution from dashboard API
   try {
-    const all = await batteryApi.list({ size: 1000 })
-    const counts: Record<string, number> = {}
-    for (const bat of all.data.content) {
-      counts[bat.status] = (counts[bat.status] || 0) + 1
+    const res = await request.get('/dashboard/status-counts')
+    statusCounts.value = (res as any).data || {}
+  } catch (e: any) {
+    console.error('状态分布加载失败:', e?.message)
+    // Fallback: use limited query
+    try {
+      const all = await batteryApi.list({ size: 500 })
+      const counts: Record<string, number> = {}
+      for (const bat of all.data.content) {
+        counts[bat.status] = (counts[bat.status] || 0) + 1
+      }
+      statusCounts.value = counts
+    } catch (e: any) {
+      console.error('状态分布回退加载失败:', e?.message)
     }
-    statusCounts.value = counts
-  } catch {}
+  }
 
   // Load work order stats
   try {
     const res = await request.get('/workorders/stats')
     const data = (res as any).data
-    stats.value.pendingOrders = (data.pending || 0) + (data.inProgress || 0)
-  } catch {}
+    stats.value.pendingOrders = (data?.pending || 0) + (data?.inProgress || 0)
+  } catch (e: any) {
+    console.error('工单统计加载失败:', e?.message)
+  }
+
+  // Shipment trend: no backend endpoint yet, show empty state
+  shipmentData.value = []
 })
 </script>

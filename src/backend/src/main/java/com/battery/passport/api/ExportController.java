@@ -2,6 +2,7 @@ package com.battery.passport.api;
 
 import com.battery.passport.common.ApiResponse;
 import com.battery.passport.service.ExportService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -17,6 +18,7 @@ public class ExportController {
     }
 
     @GetMapping("/battery/{batteryId}/archive")
+    @PreAuthorize("hasAnyRole('SALES','SUPERVISOR','AUDITOR','ADMIN')")
     public ApiResponse<Map<String, Object>> getArchive(@PathVariable Long batteryId) {
         return ApiResponse.ok(exportService.generateExportArchive(batteryId));
     }

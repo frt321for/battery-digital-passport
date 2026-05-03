@@ -10,4 +10,6 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     Optional<Batch> findByName(String name);
 
     boolean existsByName(String name);
+
+    long countByFrozen(boolean frozen);
 }

@@ -4,6 +4,7 @@ import com.battery.passport.common.ApiResponse;
 import com.battery.passport.domain.battery.BatteryPack;
 import com.battery.passport.repository.BatteryPackRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -19,6 +20,7 @@ public class QrCodeController {
     }
 
     @PostMapping("/{id}/bind-qr")
+    @PreAuthorize("hasAnyRole('OPERATOR','INSPECTOR','ADMIN')")
     public ApiResponse<Map<String, String>> bindQrCode(
             @PathVariable Long id,
             @RequestBody Map<String, String> body) {
@@ -38,9 +40,7 @@ public class QrCodeController {
 
     @GetMapping("/by-qr/{qrCode}")
     public ApiResponse<BatteryPack> getByQrCode(@PathVariable String qrCode) {
-        return ApiResponse.ok(batteryRepository.findAll().stream()
-                .filter(b -> qrCode.equals(b.getQrCode()))
-                .findFirst()
+        return ApiResponse.ok(batteryRepository.findByQrCode(qrCode)
                 .orElseThrow(() -> new EntityNotFoundException("未找到QR码对应的电池包: " + qrCode)));
     }
 }

@@ -4,8 +4,14 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
+      path: '/login',
+      name: 'Login',
+      component: () => import('@/views/Login.vue'),
+    },
+    {
       path: '/',
       component: () => import('@/views/Layout.vue'),
+      meta: { requiresAuth: true },
       children: [
         {
           path: '',
@@ -43,6 +49,21 @@ const router = createRouter({
           component: () => import('@/views/WorkOrderList.vue'),
         },
         {
+          path: 'workorders/:id',
+          name: 'WorkOrderDetail',
+          component: () => import('@/views/WorkOrderDetail.vue'),
+        },
+        {
+          path: 'batch-import',
+          name: 'BatchImport',
+          component: () => import('@/views/BatchImport.vue'),
+        },
+        {
+          path: 'qr-bind',
+          name: 'QrCodeBind',
+          component: () => import('@/views/QrCodeBind.vue'),
+        },
+        {
           path: 'ai-report',
           name: 'AiReport',
           component: () => import('@/views/AiReport.vue'),
@@ -59,7 +80,24 @@ const router = createRouter({
         },
       ],
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      component: () => import('@/views/NotFound.vue'),
+    },
   ],
+})
+
+// 路由守卫：未登录跳转登录页
+router.beforeEach((to, _from, next) => {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
+    next('/login')
+  } else if (to.path === '/login' && token) {
+    next('/')
+  } else {
+    next()
+  }
 })
 
 export default router

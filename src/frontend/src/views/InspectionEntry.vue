@@ -3,7 +3,10 @@
     <n-card title="检测录入">
       <n-form :model="form" label-placement="left" label-width="100">
         <n-form-item label="电池包 ID">
-          <n-input v-model:value="form.batteryId" style="width: 200px;" />
+          <n-space>
+            <n-input v-model:value="form.batteryId" style="width: 200px;" @input="(v: string) => { form.batteryId = v.replace(/\D/g, '') }" />
+            <n-button @click="loadRecords" :disabled="!form.batteryId">查看记录</n-button>
+          </n-space>
         </n-form-item>
         <n-form-item label="检测类型">
           <n-select v-model:value="form.inspectionType" :options="typeOptions" style="width: 200px;" />
@@ -43,7 +46,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
+import { NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
 import request from '@/api/request'
 
 const message = useMessage()

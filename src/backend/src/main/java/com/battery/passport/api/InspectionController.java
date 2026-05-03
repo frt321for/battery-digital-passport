@@ -3,6 +3,7 @@ package com.battery.passport.api;
 import com.battery.passport.common.ApiResponse;
 import com.battery.passport.domain.battery.InspectionRecord;
 import com.battery.passport.service.InspectionService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class InspectionController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('INSPECTOR','ADMIN')")
     public ApiResponse<InspectionRecord> create(@RequestBody Map<String, Object> body) {
         Long batteryId = Long.valueOf(body.get("batteryId").toString());
         String inspector = (String) body.getOrDefault("inspector", "");

@@ -3,6 +3,7 @@ package com.battery.passport.api;
 import com.battery.passport.common.ApiResponse;
 import com.battery.passport.service.BatchFreezeService;
 import com.battery.passport.service.BatchFreezeService.FreezeCheckResult;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,6 +22,7 @@ public class BatchFreezeController {
     }
 
     @PostMapping("/{batchId}/auto-freeze")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<Void> autoFreeze(@PathVariable Long batchId) {
         FreezeCheckResult result = freezeService.checkBatch(batchId);
         if (result.shouldFreeze()) {

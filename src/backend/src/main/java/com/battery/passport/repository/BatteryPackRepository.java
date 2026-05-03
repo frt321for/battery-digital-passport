@@ -31,4 +31,6 @@ public interface BatteryPackRepository extends JpaRepository<BatteryPack, Long> 
     long countByStatus(BatteryStatus status);
 
     long countByBatchId(Long batchId);
+
+    Optional<BatteryPack> findByQrCode(String qrCode);
 }

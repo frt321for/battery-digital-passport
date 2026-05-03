@@ -1,0 +1,41 @@
+# 本地开发配置 — 使用 H2 内存数据库（无需外部依赖）
+spring:
+  datasource:
+    url: jdbc:h2:mem:battery_dev;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+
+mqtt:
+  enabled: false
+
+minio:
+  endpoint: http://localhost:9000
+  access-key: dummy
+  secret-key: dummy
+
+ai:
+  base-url: https://api-inference.modelscope.cn/v1
+  api-key: dummy
+  model: deepseek-ai/DeepSeek-V3.2
+
+jwt:
+  secret: devSecretKeyMustBeAtLeast32BytesLong!
+  expiration-ms: 86400000
+
+cors:
+  allowed-origins: http://localhost:5173

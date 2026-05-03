@@ -1,6 +1,7 @@
 package com.battery.passport.mqtt;
 
 import com.battery.passport.domain.telemetry.TelemetryEvent;
+import com.battery.passport.repository.BatteryPackRepository;
 import com.battery.passport.service.TelemetryService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,10 +21,14 @@ public class MqttTelemetryHandler {
     private static final Logger log = LoggerFactory.getLogger(MqttTelemetryHandler.class);
 
     private final TelemetryService telemetryService;
+    private final BatteryPackRepository batteryRepository;
     private final ObjectMapper objectMapper;
 
-    public MqttTelemetryHandler(TelemetryService telemetryService, ObjectMapper objectMapper) {
+    public MqttTelemetryHandler(TelemetryService telemetryService,
+                                BatteryPackRepository batteryRepository,
+                                ObjectMapper objectMapper) {
         this.telemetryService = telemetryService;
+        this.batteryRepository = batteryRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -43,6 +48,12 @@ public class MqttTelemetryHandler {
             }
 
             Long batteryId = Long.parseLong(parts[1]);
+
+            if (!batteryRepository.existsById(batteryId)) {
+                log.warn("MQTT telemetry for unknown batteryId: {}", batteryId);
+                return;
+            }
+
             JsonNode json = objectMapper.readTree(payload);
 
             TelemetryEvent event = new TelemetryEvent();

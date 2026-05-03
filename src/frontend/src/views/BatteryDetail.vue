@@ -32,7 +32,7 @@
             <n-descriptions-item label="护照编号">{{ passport?.passportNo || '-' }}</n-descriptions-item>
             <n-descriptions-item label="版本">v{{ passport?.version || 1 }}</n-descriptions-item>
             <n-descriptions-item label="外部编号">{{ passport?.externalRef || '未设置' }}</n-descriptions-item>
-            <n-descriptions-item label="创建时间">{{ passport?.createdAt || '-' }}</n-descriptions-item>
+            <n-descriptions-item label="创建时间">{{ formatTime(passport?.createdAt) }}</n-descriptions-item>
           </n-descriptions>
         </n-card>
       </n-gi>
@@ -67,7 +67,7 @@
           :type="event.eventType.includes('REGISTERED') || event.eventType.includes('ADMITTED') ? 'success' : 'info'"
           :title="formatEventType(event.eventType)"
           :content="event.payload"
-          :time="event.createdAt" />
+          :time="formatTime(event.createdAt)" />
       </n-timeline>
       <n-empty v-else description="暂无事件记录" />
     </n-card>
@@ -88,9 +88,11 @@ import VChart from 'vue-echarts'
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
 import { batteryApi, passportApi, auditApi, type BatteryPack, type Passport, type LifecycleEvent } from '@/api/battery'
 import request from '@/api/request'
+import { BATTERY_STATUS_MAP, formatEventType, formatTime } from '@/utils/constants'
 
 const router = useRouter()
 const route = useRoute()
+// message available if needed for notifications
 const battery = ref<BatteryPack | null>(null)
 const passport = ref<Passport | null>(null)
 const events = ref<LifecycleEvent[]>([])
@@ -98,23 +100,8 @@ const telemetry = ref<any[]>([])
 const qualityIssues = ref<any[]>([])
 const scoringHistory = ref<any[]>([])
 
-const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
-  ADMITTED: { label: '已入库', type: 'info' },
-  PENDING_INSPECTION: { label: '待检测', type: 'warning' },
-  PENDING_SCORING: { label: '待评分', type: 'warning' },
-  PENDING_REPAIR: { label: '待返修', type: 'error' },
-  SHIPPED: { label: '已出库', type: 'success' },
-  INSPECTED: { label: '已检测', type: 'info' },
-  PENDING_SHIPMENT: { label: '待出库', type: 'warning' },
-  PENDING_SEAL: { label: '待封存', type: 'warning' },
-  SEALED: { label: '已封存', type: 'default' },
-  IN_PROCESS: { label: '处理中', type: 'info' },
-  SCRAPPED: { label: '已报废', type: 'default' },
-  FROZEN: { label: '已冻结', type: 'error' },
-}
-
-const statusLabel = computed(() => battery.value ? (statusMap[battery.value.status]?.label || battery.value.status) : '')
-const statusType = computed(() => battery.value ? (statusMap[battery.value.status]?.type || 'default') : 'default')
+const statusLabel = computed(() => battery.value ? (BATTERY_STATUS_MAP[battery.value.status]?.label || battery.value.status) : '')
+const statusType = computed(() => battery.value ? (BATTERY_STATUS_MAP[battery.value.status]?.type || 'default') : 'default')
 
 const scoringColumns: DataTableColumns<any> = [
   { title: '结论', key: 'conclusion', width: 100 },
@@ -127,7 +114,7 @@ const scoringColumns: DataTableColumns<any> = [
     title: '人工覆盖', key: 'overridden', width: 100,
     render(row) { return row.overridden ? h(NTag, { type: 'warning', size: 'small' }, { default: () => '已覆盖' }) : '-' },
   },
-  { title: '时间', key: 'createdAt', width: 180 },
+  { title: '时间', key: 'createdAt', width: 180, render(row) { return formatTime(row.createdAt) } },
 ]
 
 const chartOption = computed(() => ({
@@ -145,49 +132,55 @@ const chartOption = computed(() => ({
   ],
 }))
 
-function formatEventType(type: string): string {
-  const map: Record<string, string> = {
-    BATTERY_REGISTERED: '注册登记', BATTERY_ADMITTED: '入库登记',
-    PASSPORT_CREATED: '护照初始化', PASSPORT_UPDATED: '护照更新',
-    SCORE_CALCULATED: '评分计算', SCORE_OVERRIDDEN: '评分覆盖',
-    BATCH_FROZEN: '批次冻结', WORK_ORDER_CREATED: '工单创建',
-    WORK_ORDER_COMPLETED: '工单完成', REPAIR_COMPLETED: '返修完成',
-    RETEST_PASSED: '复测通过', INSPECTION_UPLOADED: '检测上传',
-    BATTERY_SHIPPED: '电池出库',
-  }
-  return map[type] || type
-}
-
 async function loadTelemetry() {
   if (!battery.value) return
   try {
     const res = await request.get(`/telemetry/battery/${battery.value.id}/recent`)
     const data = (res as any).data
-    telemetry.value = data.map((t: any) => ({
+    telemetry.value = Array.isArray(data) ? data.map((t: any) => ({
       time: new Date(t.recordedAt).toLocaleTimeString(),
       voltage: t.voltage,
       temperature: t.temperature,
-    })).reverse()
-  } catch {}
+    })).reverse() : []
+  } catch (e: any) {
+    console.error('遥测数据加载失败:', e?.message)
+    telemetry.value = []
+  }
 }
 
 async function checkQuality() {
   if (!battery.value) return
   try {
     const res = await request.get(`/telemetry/quality/${battery.value.id}`)
-    qualityIssues.value = (res as any).data
-  } catch {}
+    qualityIssues.value = Array.isArray((res as any).data) ? (res as any).data : []
+  } catch (e: any) {
+    console.error('数据质量检查失败:', e?.message)
+  }
 }
 
 onMounted(async () => {
   const id = Number(route.params.id)
-  try { battery.value = (await batteryApi.getById(id)).data } catch {}
-  try { passport.value = (await passportApi.getByBatteryId(id)).data } catch {}
-  try { events.value = (await auditApi.getByBatteryId(id)).data } catch {}
+  if (isNaN(id) || id <= 0) {
+    router.replace('/batteries')
+    return
+  }
+  try { battery.value = (await batteryApi.getById(id)).data } catch (e: any) {
+    console.error('电池详情加载失败:', e?.message)
+    router.replace('/batteries')
+    return
+  }
+  try { passport.value = (await passportApi.getByBatteryId(id)).data } catch (e: any) {
+    console.error('护照数据加载失败:', e?.message)
+  }
+  try { events.value = (await auditApi.getByBatteryId(id)).data } catch (e: any) {
+    console.error('事件数据加载失败:', e?.message)
+  }
   try {
     const res = await request.get(`/scoring/battery/${id}/history`)
-    scoringHistory.value = (res as any).data
-  } catch {}
+    scoringHistory.value = Array.isArray((res as any).data) ? (res as any).data : []
+  } catch (e: any) {
+    console.error('评分历史加载失败:', e?.message)
+  }
   loadTelemetry()
 })
 </script>

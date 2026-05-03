@@ -2,6 +2,7 @@ package com.battery.passport.api;
 
 import com.battery.passport.common.ApiResponse;
 import com.battery.passport.service.BatchImportService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +18,7 @@ public class BatchImportController {
         this.batchImportService = batchImportService;
     }
 
+    @PreAuthorize("hasAnyRole('OPERATOR','ADMIN')")
     @PostMapping("/{batchId}/import")
     public ApiResponse<Map<String, Object>> importBatteries(
             @PathVariable Long batchId,

@@ -5,6 +5,7 @@ import com.battery.passport.common.ApiResponse;
 import com.battery.passport.service.PassportService;
 import com.battery.passport.service.dto.UpdatePassportRequest;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -28,6 +29,7 @@ public class PassportController {
     }
 
     @PutMapping("/{batteryId}/external-ref")
+    @PreAuthorize("hasAnyRole('OPERATOR','SUPERVISOR','ADMIN')")
     public ApiResponse<PassportResponse> updateExternalRef(
             @PathVariable Long batteryId,
             @Valid @RequestBody UpdatePassportRequest req) {
@@ -35,6 +37,7 @@ public class PassportController {
     }
 
     @PostMapping("/{batteryId}/activate")
+    @PreAuthorize("hasAnyRole('OPERATOR','SUPERVISOR','ADMIN')")
     public ApiResponse<PassportResponse> activate(@PathVariable Long batteryId) {
         return ApiResponse.ok(PassportResponse.from(passportService.activate(batteryId)));
     }

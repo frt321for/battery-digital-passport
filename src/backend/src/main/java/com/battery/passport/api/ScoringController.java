@@ -6,6 +6,7 @@ import com.battery.passport.domain.scoring.ScoringRecord;
 import com.battery.passport.domain.scoring.ScoringRule;
 import com.battery.passport.service.ScoringService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public class ScoringController {
     }
 
     @PostMapping("/battery/{batteryId}/score")
+    @PreAuthorize("hasAnyRole('INSPECTOR','SUPERVISOR','ADMIN')")
     public ApiResponse<ScoringRecord> score(@PathVariable Long batteryId) {
         return ApiResponse.ok(scoringService.score(batteryId));
     }
@@ -38,6 +40,7 @@ public class ScoringController {
     }
 
     @PostMapping("/record/{recordId}/override")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<ScoringRecord> override(
             @PathVariable Long recordId,
             @RequestBody Map<String, String> body) {
@@ -53,11 +56,13 @@ public class ScoringController {
     }
 
     @PostMapping("/rules")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<ScoringRule> createRule(@Valid @RequestBody ScoringRule rule) {
         return ApiResponse.ok(scoringService.createRule(rule));
     }
 
     @PutMapping("/rules/{ruleId}/toggle")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<ScoringRule> toggleRule(
             @PathVariable Long ruleId,
             @RequestParam boolean enabled) {

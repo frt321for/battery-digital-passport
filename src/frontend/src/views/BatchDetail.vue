@@ -37,7 +37,7 @@
               :type="log.eventType.includes('FROZEN') ? 'error' : 'info'"
               :title="formatEventType(log.eventType)"
               :content="log.payload"
-              :time="log.createdAt" />
+              :time="formatTime(log.createdAt)" />
           </n-timeline>
           <n-empty v-else description="暂无审计日志" />
         </n-card>
@@ -48,7 +48,7 @@
       <template #header-extra>
         <n-space>
           <n-button size="small" @click="batchScoreAll">批量评分</n-button>
-          <n-button size="small">批量导出</n-button>
+          <n-button size="small" @click="handleBatchExport">批量导出</n-button>
         </n-space>
       </template>
       <n-data-table :columns="columns" :data="batteries" :loading="loading" :bordered="false" />
@@ -59,34 +59,21 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { NPageHeader, NGrid, NGi, NCard, NStatistic, NDataTable, NTag, NAlert, NButton, NSpace, NTimeline, NTimelineItem, NEmpty } from 'naive-ui'
+import { NPageHeader, NGrid, NGi, NCard, NStatistic, NDataTable, NTag, NAlert, NButton, NSpace, NTimeline, NTimelineItem, NEmpty, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { batchApi, batteryApi, auditApi, type Batch, type BatteryPack, type LifecycleEvent } from '@/api/battery'
 import request from '@/api/request'
+import { BATTERY_STATUS_MAP, formatEventType, formatTime } from '@/utils/constants'
 
 const router = useRouter()
 const route = useRoute()
+const message = useMessage()
 const batch = ref<Batch | null>(null)
 const batteries = ref<BatteryPack[]>([])
 const anomalies = ref<any[]>([])
 const auditLogs = ref<LifecycleEvent[]>([])
 const loading = ref(false)
 const stats = reactive({ total: 0, inspected: 0, risk: 0 })
-
-const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
-  ADMITTED: { label: '已入库', type: 'info' },
-  PENDING_INSPECTION: { label: '待检测', type: 'warning' },
-  PENDING_SCORING: { label: '待评分', type: 'warning' },
-  PENDING_REPAIR: { label: '待返修', type: 'error' },
-  SHIPPED: { label: '已出库', type: 'success' },
-  INSPECTED: { label: '已检测', type: 'info' },
-  PENDING_SHIPMENT: { label: '待出库', type: 'warning' },
-  PENDING_SEAL: { label: '待封存', type: 'warning' },
-  SEALED: { label: '已封存', type: 'default' },
-  IN_PROCESS: { label: '处理中', type: 'info' },
-  SCRAPPED: { label: '已报废', type: 'default' },
-  FROZEN: { label: '已冻结', type: 'error' },
-}
 
 const anomalyColumns: DataTableColumns<any> = [
   { title: '电池编号', key: 'code', width: 150 },
@@ -108,39 +95,48 @@ const columns: DataTableColumns<BatteryPack> = [
   {
     title: '状态', key: 'status', width: 100,
     render(row) {
-      const s = statusMap[row.status] || { label: row.status, type: 'default' as const }
+      const s = BATTERY_STATUS_MAP[row.status] || { label: row.status, type: 'default' as const }
       return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
     },
   },
-  { title: '入库时间', key: 'createdAt', width: 180 },
+  { title: '入库时间', key: 'createdAt', width: 180, render(row) { return formatTime(row.createdAt) } },
 ]
-
-function formatEventType(type: string): string {
-  const map: Record<string, string> = {
-    BATTERY_ADMITTED: '入库登记', PASSPORT_CREATED: '护照初始化', PASSPORT_UPDATED: '护照更新',
-    SCORE_CALCULATED: '评分计算', SCORE_OVERRIDDEN: '评分覆盖', BATCH_FROZEN: '批次冻结',
-    WORK_ORDER_CREATED: '工单创建', WORK_ORDER_COMPLETED: '工单完成',
-    REPAIR_COMPLETED: '返修完成', RETEST_PASSED: '复测通过',
-    INSPECTION_UPLOADED: '检测上传', BATTERY_SHIPPED: '电池出库',
-  }
-  return map[type] || type
-}
 
 async function handleUnfreeze() {
   if (!batch.value) return
-  await batchApi.unfreeze(batch.value.id)
-  batch.value.frozen = false
+  try {
+    await batchApi.unfreeze(batch.value.id)
+    batch.value.frozen = false
+  } catch (e: any) {
+    message.error('解冻失败: ' + (e?.message || '未知错误'))
+  }
+}
+
+function handleBatchExport() {
+  if (!batch.value) return
+  // 跳转到护照导出页面，并传递批次 ID 作为查询参数
+  router.push({ path: '/passport-export', query: { batchId: String(batch.value.id) } })
 }
 
 async function batchScoreAll() {
+  let failed = 0
   for (const bat of batteries.value) {
-    try { await request.post(`/scoring/battery/${bat.id}/score`) } catch {}
+    try { await request.post(`/scoring/battery/${bat.id}/score`) } catch (e: any) {
+      console.error(`电池 ${bat.code} 评分失败:`, e?.message)
+      failed++
+    }
+  }
+  if (failed > 0) {
+    message.warning(`批量评分完成，${failed} 个电池评分失败`)
   }
 }
 
 onMounted(async () => {
   const id = Number(route.params.id)
-  try { batch.value = (await batchApi.getById(id)).data } catch {}
+  try { batch.value = (await batchApi.getById(id)).data } catch (e: any) {
+    console.error('批次详情加载失败:', e?.message)
+    message.error('加载批次详情失败')
+  }
 
   loading.value = true
   try {
@@ -150,12 +146,14 @@ onMounted(async () => {
   } catch { batteries.value = [] }
   finally { loading.value = false }
 
-  // Load audit logs for all batteries in batch
-  for (const bat of batteries.value) {
-    try {
-      const logs = await auditApi.getByBatteryId(bat.id)
-      auditLogs.value.push(...logs.data)
-    } catch {}
+  // Load audit logs for batteries in batch (limit to first 20 to avoid N+1)
+  const batterySubset = batteries.value.slice(0, 20)
+  const logPromises = batterySubset.map(bat =>
+    auditApi.getByBatteryId(bat.id).catch(() => ({ data: [] }))
+  )
+  const logResults = await Promise.all(logPromises)
+  for (const logs of logResults) {
+    auditLogs.value.push(...logs.data)
   }
   auditLogs.value.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 })

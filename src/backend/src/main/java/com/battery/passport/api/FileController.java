@@ -3,6 +3,7 @@ package com.battery.passport.api;
 import com.battery.passport.common.ApiResponse;
 import com.battery.passport.service.FileStorageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,6 +21,7 @@ public class FileController {
     }
 
     @PostMapping("/upload")
+    @PreAuthorize("hasAnyRole('OPERATOR','INSPECTOR','TECHNICIAN','ADMIN')")
     public ApiResponse<Map<String, String>> upload(
             @RequestParam("file") MultipartFile file,
             @RequestParam("batteryId") Long batteryId) {

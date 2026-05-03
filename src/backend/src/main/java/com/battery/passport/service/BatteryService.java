@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -22,6 +24,25 @@ public class BatteryService {
     private final BatchService batchService;
     private final PassportService passportService;
     private final AuditService auditService;
+
+    /** 合法的状态流转 */
+    private static final Map<BatteryStatus, Set<BatteryStatus>> TRANSITIONS = Map.ofEntries(
+            Map.entry(BatteryStatus.PENDING_ADMISSION, Set.of(BatteryStatus.ADMITTED)),
+            Map.entry(BatteryStatus.ADMITTED, Set.of(BatteryStatus.PENDING_INSPECTION, BatteryStatus.PENDING_REPAIR, BatteryStatus.PENDING_SCRAP)),
+            Map.entry(BatteryStatus.PENDING_INSPECTION, Set.of(BatteryStatus.INSPECTED, BatteryStatus.IN_PROCESS)),
+            Map.entry(BatteryStatus.INSPECTED, Set.of(BatteryStatus.PENDING_SCORING, BatteryStatus.PENDING_SHIPMENT, BatteryStatus.PENDING_SEAL)),
+            Map.entry(BatteryStatus.PENDING_SCORING, Set.of(BatteryStatus.PENDING_REVIEW, BatteryStatus.PENDING_REPAIR, BatteryStatus.PENDING_SHIPMENT, BatteryStatus.PENDING_SEAL, BatteryStatus.PENDING_SCRAP)),
+            Map.entry(BatteryStatus.PENDING_REVIEW, Set.of(BatteryStatus.PENDING_SHIPMENT, BatteryStatus.PENDING_REPAIR, BatteryStatus.PENDING_SEAL, BatteryStatus.PENDING_SCRAP)),
+            Map.entry(BatteryStatus.PENDING_REPAIR, Set.of(BatteryStatus.IN_PROCESS, BatteryStatus.ADMITTED)),
+            Map.entry(BatteryStatus.PENDING_SEAL, Set.of(BatteryStatus.SEALED, BatteryStatus.IN_PROCESS)),
+            Map.entry(BatteryStatus.PENDING_SCRAP, Set.of(BatteryStatus.SCRAPPED, BatteryStatus.IN_PROCESS)),
+            Map.entry(BatteryStatus.PENDING_SHIPMENT, Set.of(BatteryStatus.SHIPPED, BatteryStatus.IN_PROCESS)),
+            Map.entry(BatteryStatus.IN_PROCESS, Set.of(BatteryStatus.ADMITTED, BatteryStatus.INSPECTED, BatteryStatus.SEALED, BatteryStatus.SCRAPPED, BatteryStatus.SHIPPED)),
+            Map.entry(BatteryStatus.FROZEN, Set.of(BatteryStatus.ADMITTED)),
+            Map.entry(BatteryStatus.SHIPPED, Set.of()),
+            Map.entry(BatteryStatus.SCRAPPED, Set.of()),
+            Map.entry(BatteryStatus.SEALED, Set.of())
+    );
 
     public BatteryService(BatteryPackRepository batteryRepository,
                           BatchService batchService,
@@ -91,6 +112,13 @@ public class BatteryService {
     public BatteryPack updateStatus(Long id, BatteryStatus newStatus) {
         BatteryPack battery = getById(id);
         BatteryStatus oldStatus = battery.getStatus();
+
+        Set<BatteryStatus> allowed = TRANSITIONS.getOrDefault(oldStatus, Set.of());
+        if (!allowed.contains(newStatus)) {
+            throw new IllegalStateException(
+                    String.format("不允许从 %s 转换到 %s", oldStatus, newStatus));
+        }
+
         battery.setStatus(newStatus);
         BatteryPack saved = batteryRepository.save(battery);
 

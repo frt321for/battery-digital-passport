@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""全业务流程测试脚本"""
+"""全业务流程测试脚本（含鉴权）"""
 import urllib.request
 import json
 import sys
 
 BASE = "http://localhost:8080/api"
+TOKEN = ""
 
 def api(method, path, data=None):
     url = f"{BASE}{path}"
     body = json.dumps(data).encode() if data else None
-    req = urllib.request.Request(url, data=body, method=method,
-                                headers={"Content-Type": "application/json"} if body else {})
+    headers = {"Content-Type": "application/json"} if body else {}
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode()
+        try:
+            return json.loads(body)
+        except:
+            return {"success": False, "error": f"HTTP {e.code}: {body[:200]}"}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -21,6 +30,16 @@ def step(n, title):
     print(f"\n{'='*50}")
     print(f"  步骤{n}: {title}")
     print(f"{'='*50}")
+
+# 步骤0: 登录获取 Token
+step(0, "登录鉴权")
+r = api("POST", "/auth/login", {"username": "admin", "password": "admin123"})
+if r.get("success") and r.get("data", {}).get("token"):
+    TOKEN = r["data"]["token"]
+    print(f"  登录成功: {r['data']['displayName']} ({r['data']['role']})")
+else:
+    print(f"  登录失败: {r}")
+    sys.exit(1)
 
 # 步骤1: 创建批次
 step(1, "创建批次")

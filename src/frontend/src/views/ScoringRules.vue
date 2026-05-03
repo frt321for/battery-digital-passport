@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import { NCard, NDataTable, NButton, NTag, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber } from 'naive-ui'
+import { NCard, NDataTable, NButton, NTag, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/api/request'
 
@@ -52,6 +52,7 @@ interface Rule {
   createdAt: string
 }
 
+const message = useMessage()
 const loading = ref(false)
 const rules = ref<Rule[]>([])
 const showCreate = ref(false)
@@ -100,8 +101,12 @@ const columns: DataTableColumns<Rule> = [
     render(row) {
       try {
         const c = JSON.parse(row.conditionExpr)
-        return `${c.field} ${c.op} ${c.value}`
-      } catch { return row.conditionExpr }
+        if (!c || typeof c !== 'object') return row.conditionExpr || '-'
+        const field = c.field ?? '?'
+        const op = c.op ?? '?'
+        const value = c.value ?? '?'
+        return `${field} ${op} ${value}`
+      } catch { return row.conditionExpr || '-' }
     },
   },
   {
@@ -123,22 +128,29 @@ async function loadRules() {
   loading.value = true
   try {
     const res = await request.get('/scoring/rules')
-    rules.value = (res as any).data
-  } catch { rules.value = [] }
-  finally { loading.value = false }
+    rules.value = Array.isArray((res as any).data) ? (res as any).data : []
+  } catch (e: any) {
+    console.error('评分规则加载失败:', e?.message)
+    rules.value = []
+  } finally { loading.value = false }
 }
 
 async function handleCreate() {
   const conditionExpr = JSON.stringify({ field: form.field, op: form.op, value: form.value })
-  await request.post('/scoring/rules', {
-    name: form.name,
-    description: form.description,
-    conditionExpr,
-    riskLevel: form.riskLevel,
-    conclusion: form.riskLevel === 'CRITICAL' ? 'SCRAP' : 'REPAIR',
-  })
-  showCreate.value = false
-  loadRules()
+  try {
+    await request.post('/scoring/rules', {
+      name: form.name,
+      description: form.description,
+      conditionExpr,
+      riskLevel: form.riskLevel,
+      conclusion: form.riskLevel === 'CRITICAL' ? 'SCRAP' : 'REPAIR',
+    })
+    showCreate.value = false
+    message.success('规则创建成功')
+    loadRules()
+  } catch (e: any) {
+    message.error('规则创建失败: ' + (e?.message || '未知错误'))
+  }
 }
 
 onMounted(loadRules)

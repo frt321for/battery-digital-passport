@@ -4,10 +4,13 @@ import com.battery.passport.domain.audit.EventType;
 import com.battery.passport.domain.battery.BatteryPack;
 import com.battery.passport.domain.battery.BatteryStatus;
 import com.battery.passport.domain.batch.Batch;
+import com.battery.passport.domain.passport.DigitalPassport;
+import com.battery.passport.domain.passport.PassportStatus;
 import com.battery.passport.domain.workorder.WorkOrder;
 import com.battery.passport.domain.workorder.WorkOrderStatus;
 import com.battery.passport.domain.workorder.WorkOrderType;
 import com.battery.passport.repository.BatteryPackRepository;
+import com.battery.passport.repository.DigitalPassportRepository;
 import com.battery.passport.repository.WorkOrderRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
@@ -24,6 +27,7 @@ public class WorkOrderService {
 
     private final WorkOrderRepository workOrderRepository;
     private final BatteryPackRepository batteryRepository;
+    private final DigitalPassportRepository passportRepository;
     private final AuditService auditService;
 
     /** 合法的状态流转 */
@@ -47,9 +51,11 @@ public class WorkOrderService {
 
     public WorkOrderService(WorkOrderRepository workOrderRepository,
                             BatteryPackRepository batteryRepository,
+                            DigitalPassportRepository passportRepository,
                             AuditService auditService) {
         this.workOrderRepository = workOrderRepository;
         this.batteryRepository = batteryRepository;
+        this.passportRepository = passportRepository;
         this.auditService = auditService;
     }
 
@@ -64,6 +70,14 @@ public class WorkOrderService {
             BatteryPack battery = batteryRepository.findById(batteryId)
                     .orElseThrow(() -> new EntityNotFoundException("电池包不存在: " + batteryId));
             order.setBattery(battery);
+
+            // 出库检查前置校验：必须有生效护照且无未处理告警
+            if (type == WorkOrderType.EXPORT_CHECK) {
+                DigitalPassport passport = passportRepository.findByBatteryId(batteryId).orElse(null);
+                if (passport == null || passport.getStatus() != PassportStatus.ACTIVE) {
+                    throw new IllegalStateException("电池包无生效护照，无法创建出库工单");
+                }
+            }
 
             // 更新电池状态
             BatteryStatus newStatus = TYPE_TO_BATTERY_STATUS.get(type);
@@ -87,10 +101,11 @@ public class WorkOrderService {
         WorkOrder order = workOrderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("工单不存在: " + orderId));
 
-        Set<WorkOrderStatus> allowed = TRANSITIONS.getOrDefault(order.getStatus(), Set.of());
+        WorkOrderStatus oldStatus = order.getStatus();
+        Set<WorkOrderStatus> allowed = TRANSITIONS.getOrDefault(oldStatus, Set.of());
         if (!allowed.contains(newStatus)) {
             throw new IllegalStateException(
-                    String.format("不允许从 %s 转换到 %s", order.getStatus(), newStatus));
+                    String.format("不允许从 %s 转换到 %s", oldStatus, newStatus));
         }
 
         order.setStatus(newStatus);
@@ -104,7 +119,7 @@ public class WorkOrderService {
         }
 
         auditService.record(order.getBattery(), EventType.WORK_ORDER_COMPLETED,
-                String.format("工单状态变更: %s -> %s", order.getStatus(), newStatus),
+                String.format("工单状态变更: %s -> %s", oldStatus, newStatus),
                 operator != null ? operator : "system");
 
         return saved;

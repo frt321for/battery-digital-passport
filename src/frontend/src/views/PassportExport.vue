@@ -42,12 +42,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h } from 'vue'
-import { NCard, NAlert, NSpace, NInput, NSelect, NButton, NDescriptions, NDescriptionsItem, NDivider, NDataTable, NTimeline, NTimelineItem } from 'naive-ui'
+import { ref } from 'vue'
+import { NCard, NAlert, NSpace, NInput, NSelect, NButton, NDescriptions, NDescriptionsItem, NDivider, NDataTable, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import request from '@/api/request'
 
-const batteryId = ref<number | null>(null)
+const message = useMessage()
+const batteryId = ref<string | null>(null)
 const scene = ref('export')
 const loading = ref(false)
 const archive = ref<any>(null)
@@ -71,7 +72,10 @@ async function preview() {
   try {
     const res = await request.get(`/export/battery/${batteryId.value}/archive`)
     archive.value = (res as any).data
-  } catch { archive.value = null }
+  } catch (e: any) {
+    archive.value = null
+    message.error('预览失败: ' + (e?.message || '未知错误'))
+  }
   finally { loading.value = false }
 }
 
@@ -86,12 +90,42 @@ function download() {
   URL.revokeObjectURL(url)
 }
 
-function downloadText() {
+async function downloadText() {
   if (!batteryId.value) return
-  window.open(`/api/export/battery/${batteryId.value}/text`, '_blank')
+  try {
+    const token = localStorage.getItem('token')
+    const res = await fetch(`/api/export/battery/${batteryId.value}/text`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `passport-${batteryId.value}.txt`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e: any) {
+    message.error('下载失败: ' + (e?.message || '未知错误'))
+  }
 }
 
-function downloadCsv() {
-  window.open('/api/export/all/csv', '_blank')
+async function downloadCsv() {
+  try {
+    const token = localStorage.getItem('token')
+    const res = await fetch('/api/export/all/csv', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'batteries-export.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e: any) {
+    message.error('下载失败: ' + (e?.message || '未知错误'))
+  }
 }
 </script>

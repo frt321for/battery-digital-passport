@@ -24,11 +24,13 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
-import { NCard, NDataTable, NSpace, NInput, NSelect, NButton, NTag } from 'naive-ui'
+import { NCard, NDataTable, NSpace, NInput, NSelect, NButton, NTag, useMessage } from 'naive-ui'
 import type { DataTableColumns, PaginationProps } from 'naive-ui'
 import { batteryApi, type BatteryPack } from '@/api/battery'
+import { BATTERY_STATUS_MAP, BATTERY_STATUS_OPTIONS, formatTime } from '@/utils/constants'
 
 const router = useRouter()
+const message = useMessage()
 const loading = ref(false)
 const data = ref<BatteryPack[]>([])
 const keyword = ref('')
@@ -37,30 +39,7 @@ const page = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
 
-const statusOptions = [
-  { label: '已入库', value: 'ADMITTED' },
-  { label: '待检测', value: 'PENDING_INSPECTION' },
-  { label: '待评分', value: 'PENDING_SCORING' },
-  { label: '待返修', value: 'PENDING_REPAIR' },
-  { label: '已出库', value: 'SHIPPED' },
-  { label: '已报废', value: 'SCRAPPED' },
-  { label: '已冻结', value: 'FROZEN' },
-]
-
-const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'error' | 'info' | 'default' }> = {
-  ADMITTED: { label: '已入库', type: 'info' },
-  PENDING_INSPECTION: { label: '待检测', type: 'warning' },
-  PENDING_SCORING: { label: '待评分', type: 'warning' },
-  PENDING_REPAIR: { label: '待返修', type: 'error' },
-  SHIPPED: { label: '已出库', type: 'success' },
-  INSPECTED: { label: '已检测', type: 'info' },
-  PENDING_SHIPMENT: { label: '待出库', type: 'warning' },
-  PENDING_SEAL: { label: '待封存', type: 'warning' },
-  SEALED: { label: '已封存', type: 'default' },
-  IN_PROCESS: { label: '处理中', type: 'info' },
-  SCRAPPED: { label: '已报废', type: 'default' },
-  FROZEN: { label: '已冻结', type: 'error' },
-}
+const statusOptions = BATTERY_STATUS_OPTIONS
 
 const columns: DataTableColumns<BatteryPack> = [
   {
@@ -78,11 +57,11 @@ const columns: DataTableColumns<BatteryPack> = [
   {
     title: '状态', key: 'status', width: 100,
     render(row) {
-      const s = statusMap[row.status] || { label: row.status, type: 'default' as const }
+      const s = BATTERY_STATUS_MAP[row.status] || { label: row.status, type: 'default' as const }
       return h(NTag, { type: s.type, size: 'small' }, { default: () => s.label })
     },
   },
-  { title: '入库时间', key: 'createdAt', width: 180 },
+  { title: '入库时间', key: 'createdAt', width: 180, render(row) { return formatTime(row.createdAt) } },
 ]
 
 const pagination = reactive<PaginationProps>({
@@ -108,8 +87,9 @@ async function loadData() {
     pagination.itemCount = total.value
     pagination.page = page.value
     pagination.pageSize = pageSize.value
-  } catch {
+  } catch (e: any) {
     data.value = []
+    message.error('电池列表加载失败: ' + (e?.message || '未知错误'))
   } finally {
     loading.value = false
   }

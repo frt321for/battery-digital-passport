@@ -7,6 +7,7 @@ import com.battery.passport.domain.workorder.WorkOrderType;
 import com.battery.passport.service.WorkOrderService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -22,6 +23,7 @@ public class WorkOrderController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<WorkOrder> create(@RequestBody Map<String, Object> body) {
         WorkOrderType type = WorkOrderType.valueOf((String) body.get("type"));
         Long batteryId = body.containsKey("batteryId") ? Long.valueOf(body.get("batteryId").toString()) : null;
@@ -49,6 +51,7 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/transition")
+    @PreAuthorize("hasAnyRole('TECHNICIAN','INSPECTOR','SUPERVISOR','ADMIN')")
     public ApiResponse<WorkOrder> transition(
             @PathVariable Long id,
             @RequestBody Map<String, String> body) {

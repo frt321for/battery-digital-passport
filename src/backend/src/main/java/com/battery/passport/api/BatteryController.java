@@ -8,6 +8,7 @@ import com.battery.passport.service.dto.CreateBatteryRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,6 +22,7 @@ public class BatteryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('OPERATOR','ADMIN')")
     public ApiResponse<BatteryResponse> create(@Valid @RequestBody CreateBatteryRequest req) {
         return ApiResponse.ok(BatteryResponse.from(batteryService.create(req)));
     }
@@ -40,6 +42,7 @@ public class BatteryController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('OPERATOR','SUPERVISOR','ADMIN')")
     public ApiResponse<BatteryResponse> updateStatus(
             @PathVariable Long id,
             @RequestParam BatteryStatus status) {

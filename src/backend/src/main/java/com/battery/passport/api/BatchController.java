@@ -7,6 +7,7 @@ import com.battery.passport.service.dto.CreateBatchRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,6 +21,7 @@ public class BatchController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('OPERATOR','ADMIN')")
     public ApiResponse<BatchResponse> create(@Valid @RequestBody CreateBatchRequest req) {
         return ApiResponse.ok(BatchResponse.from(batchService.create(req)));
     }
@@ -35,12 +37,14 @@ public class BatchController {
     }
 
     @PostMapping("/{id}/freeze")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<Void> freeze(@PathVariable Long id, @RequestParam String reason) {
         batchService.freeze(id, reason);
         return ApiResponse.ok(null);
     }
 
     @PostMapping("/{id}/unfreeze")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN')")
     public ApiResponse<Void> unfreeze(@PathVariable Long id) {
         batchService.unfreeze(id);
         return ApiResponse.ok(null);
